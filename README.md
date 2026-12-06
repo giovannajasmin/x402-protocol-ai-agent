@@ -94,18 +94,14 @@ export const payFetch = wrapFetchWithPayment(fetch, client);
 
 ### Step 4: Point it at a paid service
 
-You need an x402 API to buy from. Build one in minutes with [x402-ai-bot-solana](https://github.com/giovannajasmin/x402-ai-bot-solana) (an AI API with `/ask` at $0.01 and `/ask-pro` at $0.05), then:
+You need an x402 API to buy from. For testing, run the official [x402 Express example server](https://github.com/x402-foundation/x402/tree/main/examples/typescript/servers/express) on devnet (it charges $0.001 per request and listens on port 4021), or use any x402 service on Solana. Then:
 
 ```js
-const res = await payFetch("http://localhost:4021/ask", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ prompt: "Summarize today's SOL market in 3 bullets" }),
-});
+const res = await payFetch("http://localhost:4021/weather");
 console.log(await res.json());
 ```
 
-Your agent just bought an AI answer from another agent. 🎉
+Your agent just paid for an API by itself. 🎉 Swap the URL for any x402 service: data, AI answers, other agents.
 
 ### Step 5: Connect the brain
 
@@ -119,19 +115,17 @@ A cap per payment isn't enough: an agent should also respect a **total budget** 
 const BUDGET_USD = 0.50;
 let spentUsd = 0;
 
-// 1. Read the free catalog first (many x402 services publish prices on a free route)
-const catalog = await (await fetch("http://localhost:4021/")).json();
-const price = parseFloat(catalog.routes["POST /ask"].price.replace("$", ""));
+// 1. Know the price before paying: from the service's docs, a free pricing route,
+//    or the 402 response itself. Keep a price list for the services you allow.
+const PRICES = { "https://api.example.com/analysis": 0.01 };
+const url = "https://api.example.com/analysis";
+const price = PRICES[url];
 
 // 2. Decide: within budget? worth it for this task?
 if (spentUsd + price > BUDGET_USD) {
   console.log("⛔ Budget reached, stopping.");
 } else {
-  const res = await payFetch("http://localhost:4021/ask", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt: "..." }),
-  });
+  const res = await payFetch(url);
   if (res.ok) {
     spentUsd += price;
     console.log(`✅ Paid $${price}, total spent $${spentUsd.toFixed(2)} of $${BUDGET_USD}`);
@@ -151,7 +145,7 @@ At the end of each task, have the agent report: **what it bought, from whom, for
 | **Quality tiers** | milo (Standard/Pro/Ultra planned) | Pay more for a stronger model only when needed |
 | **On-chain spending limits** | Wallet402 | Limits that hold even if the agent's code is compromised |
 | **Single-use payment proofs** | milo | A payment can't be replayed for free requests |
-| **Publish prices on a free route** | x402-ai-bot-solana | Agents can plan budgets before paying |
+| **Publish prices up front** | milo (docs list prices per request) | Agents can plan budgets before paying |
 
 ## Safety rules for paying agents
 
@@ -193,8 +187,6 @@ Any Node.js server, e.g. [DigitalOcean](https://m.do.co/c/1b1362e951db).
 - [x402 protocol and SDKs](https://github.com/x402-foundation/x402)
 - [solana.ai](https://solana.ai): Solana Foundation's AI hub
 - [x402 Real-World Case Study: milo](https://github.com/giovannajasmin/x402-case-study-milo)
-- [x402 AI Bot on Solana](https://github.com/giovannajasmin/x402-ai-bot-solana): build a paid AI API for your agent to buy from
-- [Solana AI Agent Stack](https://github.com/giovannajasmin/solana-ai-agent-stack): earn with x402, pay with pay.sh, trade with milo
 - [Awesome x402 Solana](https://github.com/giovannajasmin/awesome-x402-solana)
 - [x402 Solana Wallet Guide](https://github.com/giovannajasmin/x402-solana-wallet-guide)
 
